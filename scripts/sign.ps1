@@ -1,0 +1,6 @@
+# signs an app with the private release key (kept outside the project, never in the repository)
+param([string]$in,[string]$out)
+$r="$env:USERPROFILE\projects\furi-android-port"; $bt="$r\tools\sdk\build-tools\30.0.2"; $kd="$env:USERPROFILE\.furi-port-signing"
+$env:JAVA_HOME=(Get-ChildItem "$r\tools\jdk8" -Recurse -Filter java.exe | Where-Object FullName -notmatch 'jre' | Select-Object -First 1).Directory.Parent.FullName; $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
+if(-not (Test-Path "$kd\release.keystore")){ $b=New-Object byte[] 24; (New-Object Security.Cryptography.RNGCryptoServiceProvider).GetBytes($b); $pw=[Convert]::ToBase64String($b) -replace '[^A-Za-z0-9]','x'; [IO.File]::WriteAllText("$kd\password.txt",$pw); & keytool -genkeypair -keystore "$kd\release.keystore" -storetype PKCS12 -alias furiport "-storepass:file" "$kd\password.txt" -keyalg RSA -keysize 4096 -validity 12000 -dname "CN=Furi Port (unofficial)" 2>&1 | Out-Null }
+Remove-Item $out -ErrorAction SilentlyContinue; & "$bt\zipalign.exe" -p 4 $in $out; cmd /c "`"$bt\apksigner.bat`" sign --ks `"$kd\release.keystore`" --ks-pass file:`"$kd\password.txt`" `"$out`""; cmd /c "`"$bt\apksigner.bat`" verify --print-certs `"$out`"" | Select-String 'DN|SHA-256' | ForEach-Object Line

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.unity3d.player" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <application android:requestLegacyExternalStorage="true" android:appCategory="game" android:isGame="true">
+    <activity android:name="io.github.mak340.furi.FuriLauncher" android:theme="@android:style/Theme.Material.NoActionBar" android:screenOrientation="fullUser" android:configChanges="keyboard|keyboardHidden|navigation" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+    <activity android:name="io.github.mak340.furi.FuriActivity" android:process=":game" android:theme="@style/UnityThemeSelector" android:exported="false" android:launchMode="singleTask" android:taskAffinity=".game" android:screenOrientation="sensorLandscape" android:hardwareAccelerated="false" android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density">
+      <meta-data android:name="unityplayer.UnityActivity" android:value="true"/>
+    </activity>
+    <receiver android:name="io.github.mak340.furi.FuriUpdate" android:exported="false"/>
+  </application>
+</manifest>

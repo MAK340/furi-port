@@ -1,0 +1,6 @@
+--- a/libil2cpp/vm/Runtime.cpp
++++ b/libil2cpp/vm/Runtime.cpp
+@@ before the first function of the file (line 64) @@
++namespace hybridclr { void FuriBootLoad(); }
+@@ inside Runtime::Init, next to HybridCLR's own start-up call (line 382) @@
++        hybridclr::FuriBootLoad();

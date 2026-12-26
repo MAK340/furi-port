@@ -1,0 +1,18 @@
+# never in the repository: keys, the game, engine files, build output
+*.keystore
+*.jks
+password*.txt
+*.apk
+*.dll
+*.so
+*.o
+*.bundle
+*.wem
+*.bnk
+Furi_Data/
+Game.data
+Settings.json
+build/
+obj/
+Library/
+Temp/

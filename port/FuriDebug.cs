@@ -1,0 +1,51 @@
+#if TEST
+// development only: reads commands from cmd.txt and writes what it finds to dbg.txt. Left out of the released app.
+using System; using System.IO; using System.Linq; using System.Reflection; using UnityEngine; using UnityEngine.Rendering;
+public class FuriDebug : MonoBehaviour { string f; float t; int fr; float ft; public static float fps;
+ public static bool hdr=false; public static void Hdr(Camera c){ if(hdr&&!c.allowHDR&&c.actualRenderingPath==RenderingPath.DeferredShading) c.allowHDR=true; }
+ void Awake(){ f=Application.persistentDataPath+"/cmd.txt"; }
+ void Update(){ if(watch) WatchAuto(); fr++; ft+=Time.unscaledDeltaTime; if(ft>=2f){ fps=fr/ft; fr=0; ft=0; } t+=Time.unscaledDeltaTime; if(t<0.3f) return; t=0; if(!File.Exists(f)) return; string[] L; try{ L=File.ReadAllLines(f); File.WriteAllText(f,""); if(L.Length==0||L[0]=="") return; }catch{ return; } foreach(var l in L) try{ Run(l.Trim()); }catch(Exception e){ P("EXC "+l+" "+e); } }
+ static bool watch=false; object icm,ppc; MethodInfo dw; bool lastA; float nx;
+ void WatchAuto(){ try{ var B=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic; if(icm==null||(icm as UnityEngine.Object)==null){ icm=FindObjectOfType(T("InputControlManager")); if(icm!=null) dw=icm.GetType().GetMethod("DodgeWasPressed",B); } if((ppc as UnityEngine.Object)==null&&Time.unscaledTime>nx){ nx=Time.unscaledTime+1; ppc=FindObjectOfType(T("PlayerPawnController")); }
+   bool pr=icm!=null&&(bool)dw.Invoke(icm,null); bool au=ppc!=null&&(bool)ppc.GetType().GetProperty("IsUsingAutoMove").GetValue(ppc,null); if(pr||au!=lastA) P("f"+Time.frameCount+" dodgePressed="+pr+" auto="+au); lastA=au; }catch(Exception e){ P("watch "+e.Message); watch=false; } }
+ static void P(string s){ Debug.Log("FDBG "+s); using(var w=new StreamWriter(Application.persistentDataPath+"/dbg.txt",true)) w.WriteLine(s); }
+ static Camera[] C(){ return Resources.FindObjectsOfTypeAll<Camera>().Where(c=>c.gameObject.scene.IsValid()).ToArray(); }
+ static Type T(string n){ foreach(var a in AppDomain.CurrentDomain.GetAssemblies()){ Type[] ts; try{ ts=a.GetTypes(); }catch{ continue; } foreach(var t in ts) if(t.Name==n) return t; } return null; }
+ void Run(string l){ if(l=="") return; var a=l.Split(' '); switch(a[0]){
+  case "cams": foreach(var c in C()) if(c.isActiveAndEnabled) { var r=c.targetTexture; P("cam "+c.name+" path="+c.renderingPath+"/"+c.actualRenderingPath+" hdr="+c.allowHDR+" rt="+(r?r.name+" "+r.width+"x"+r.height+" "+r.graphicsFormat+" d"+r.depth+" aa"+r.antiAliasing:"screen "+c.pixelWidth+"x"+c.pixelHeight)+" depthmode="+c.depthTextureMode+" fx="+string.Join(",",c.GetComponents<MonoBehaviour>().Select(m=>m.GetType().Name+(m.enabled?"":"-")).ToArray())); } break;
+  case "sys": P("tier="+Graphics.activeTier+" sl="+SystemInfo.graphicsShaderLevel+" mrt="+SystemInfo.supportedRenderTargetCount+" half="+SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)+" 2101010="+SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGB2101010)+" q="+QualitySettings.shadows+" "+QualitySettings.shadowResolution+" dist="+QualitySettings.shadowDistance+" tex="+QualitySettings.masterTextureLimit+" vs="+QualitySettings.vSyncCount+" tf="+Application.targetFrameRate+" lod="+Shader.globalMaximumLOD+" deferred="+GraphicsSettings.GetShaderMode(BuiltinShaderType.DeferredShading)+" "+GraphicsSettings.GetCustomShader(BuiltinShaderType.DeferredShading)+" scr="+Screen.width+"x"+Screen.height); break;
+  case "path": foreach(var c in C()) c.renderingPath=(RenderingPath)int.Parse(a[1]); break;
+  case "hdr": hdr=a[1]=="1"; foreach(var c in C()) c.allowHDR=a[1]=="1"; break;
+  case "defstock": { var s=Shader.Find("Hidden/Internal-DeferredShading"); P("stock "+s+" sup="+(s&&s.isSupported)); if(s) GraphicsSettings.SetCustomShader(BuiltinShaderType.DeferredShading,s); GraphicsSettings.SetShaderMode(BuiltinShaderType.DeferredShading,BuiltinShaderMode.UseCustom); } break;
+  case "defbuiltin": GraphicsSettings.SetShaderMode(BuiltinShaderType.DeferredShading,BuiltinShaderMode.UseBuiltin); break;
+  case "off": case "on": { var t=T(a[1]); foreach(var o in Resources.FindObjectsOfTypeAll(t)) { var b=o as Behaviour; if(b&&b.gameObject.scene.IsValid()) b.enabled=a[0]=="on"; } } break;
+  case "lights": foreach(var x in FindObjectsOfType<Light>()) P("light "+x.name+" "+x.type+" "+x.color+" i="+x.intensity+" r="+x.range+" sh="+x.shadows+" cookie="+x.cookie+" mode="+x.renderMode+" mask="+x.cullingMask.ToString("X")); break;
+  case "rend": { var n=a.Length>1?int.Parse(a[1]):25; foreach(var x in FindObjectsOfType<Renderer>().Where(q=>q.isVisible).GroupBy(q=>q.sharedMaterial&&q.sharedMaterial.shader?q.sharedMaterial.shader.name+" sup="+q.sharedMaterial.shader.isSupported+" q="+q.sharedMaterial.renderQueue:"none").OrderByDescending(g=>g.Count()).Take(n)) P("rend "+x.Count()+"x "+x.Key+" e.g. "+x.First().name); } break;
+  case "hide": foreach(var x in FindObjectsOfType<Renderer>()) if(x.name.Contains(a[1])||(x.sharedMaterial&&x.sharedMaterial.shader&&x.sharedMaterial.shader.name.Contains(a[1]))) x.enabled=a.Length>2; break;
+  case "fps": P("fps "+fps.ToString("F1")); break;
+  case "grass": if(a.Length>1) FuriGrass.off=a[1]=="0"; P(FuriGrass.stat); break;
+  case "scene": { UnityEngine.AddressableAssets.Addressables.LoadSceneAsync(l.Substring(6),UnityEngine.SceneManagement.LoadSceneMode.Single).Completed+=h=>P("scene "+h.Status+" "+h.OperationException); } break;
+  case "level": { var t=T("GlobalGameManager"); var o=FindObjectOfType(t); t.GetMethod("LoadTestLevel").Invoke(o,new object[]{a[1]}); P("level "+a[1]); } break;
+  case "cam": { var c=Camera.main; if(!c) c=C().First(x=>x.isActiveAndEnabled); foreach(var m in c.GetComponentsInParent<MonoBehaviour>()) if(a.Length>5) m.enabled=false; c.transform.position=new Vector3(float.Parse(a[1]),float.Parse(a[2]),float.Parse(a[3])); c.transform.rotation=Quaternion.Euler(float.Parse(a[4]),float.Parse(a[5]),0); } break;
+  case "main": { var c=Camera.main; P("main "+c.name+" "+c.transform.position+" "+c.transform.eulerAngles+" fov="+c.fieldOfView); } break;
+  case "near": { var c=Camera.main; var hits=FindObjectsOfType<Renderer>().Where(q=>q.isVisible).OrderBy(q=>(q.bounds.ClosestPoint(c.transform.position+c.transform.forward*5f-c.transform.up*1.5f)-(c.transform.position+c.transform.forward*5f-c.transform.up*1.5f)).sqrMagnitude).Take(int.Parse(a[1])); foreach(var x in hits) P("near "+x.name+" <"+(x.transform.parent?x.transform.parent.name:"")+"> "+x.GetType().Name+" "+(x.sharedMaterial?x.sharedMaterial.name+" / "+x.sharedMaterial.shader.name:"-")+" size="+x.bounds.size+" kw="+(x.sharedMaterial?string.Join(",",x.sharedMaterial.shaderKeywords):"")); } break;
+  case "rt": foreach(var x in Resources.FindObjectsOfTypeAll<RenderTexture>().Where(q=>q.name.Contains(a[1]))){ var old=RenderTexture.active; RenderTexture.active=x; var d=new Texture2D(x.width,x.height,TextureFormat.RGBA32,false); d.ReadPixels(new Rect(0,0,x.width,x.height),0,0); d.Apply(); RenderTexture.active=old; var px=d.GetPixels32(); for(int i=0;i<px.Length;i++) px[i].a=255; d.SetPixels32(px); File.WriteAllBytes(Application.persistentDataPath+"/rt_"+x.name.Replace(" ","_")+".png",d.EncodeToPNG()); P("rt "+x.name+" "+x.width+"x"+x.height+" "+x.graphicsFormat); Destroy(d); } break;
+  case "trim": FuriTrim.off=a[1]=="0"; break;
+  case "hltest": foreach(var h in FindObjectsOfType<HighlightingSystem.Highlighter>()){ if(a[1]=="1") h.ConstantOnImmediate(Color.cyan); else h.ConstantOffImmediate(); P("hl "+h.name); } break;
+  case "rts": foreach(var x in Resources.FindObjectsOfTypeAll<RenderTexture>().Where(q=>q.IsCreated())) P("rt "+x.name+" "+x.width+"x"+x.height+" "+x.graphicsFormat+" d"+x.depth+" aa"+x.antiAliasing+" mip="+x.useMipMap); break;
+  case "cbs": foreach(var c in C()) if(c.isActiveAndEnabled) foreach(CameraEvent e in Enum.GetValues(typeof(CameraEvent))) foreach(var x in c.GetCommandBuffers(e)) P("cb "+c.name+" "+e+" "+x.name+" "+x.sizeInBytes); foreach(var x in FindObjectsOfType<Light>()) foreach(LightEvent e in Enum.GetValues(typeof(LightEvent))) foreach(var y in x.GetCommandBuffers(e)) P("lcb "+x.name+" "+e+" "+y.name); break;
+  case "shadowres": QualitySettings.shadowResolution=(UnityEngine.ShadowResolution)int.Parse(a[1]); break;
+  case "camoff": case "camon": foreach(var c in C()) if(c.name.Replace(" ","_")==a[1]) c.enabled=a[0]=="camon"; break;
+  case "mask": foreach(var c in C()) if(c.name.Replace(" ","_")==a[1]) c.cullingMask=int.Parse(a[2]); break;
+  case "watch": watch=a[1]=="1"; break;
+  case "path?": { var t=T("PathNavigationManager"); var B=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic; foreach(var o in FindObjectsOfType(t)){ var sp=t.GetField("_spline",B).GetValue(o); P("nav "+o.name+" pending="+t.GetField("pending",B).GetValue(o)+" spline="+sp+" valid="+(sp!=null?sp.GetType().GetMember("isValid",B)[0] is FieldInfo?((FieldInfo)sp.GetType().GetMember("isValid",B)[0]).GetValue(sp):((PropertyInfo)sp.GetType().GetMember("isValid",B)[0]).GetValue(sp,null):null)); } var pt=T("PlayerPawnController"); var pc=FindObjectOfType(pt) as MonoBehaviour; if(pc) P("pawn "+pc.transform.position+" auto="+pt.GetProperty("IsUsingAutoMove").GetValue(pc,null)); } break;
+  case "tour": FuriTour.Begin(a[1],int.Parse(a[2])); break;
+  case "view": FuriView.amount=float.Parse(a[1],System.Globalization.CultureInfo.InvariantCulture); break; case "touch": FuriTouch.visible=a[1]=="1"; break;
+  case "ts": Time.timeScale=float.Parse(a[1]); break;
+  case "shadows": QualitySettings.shadows=(UnityEngine.ShadowQuality)int.Parse(a[1]); break;
+  case "tex": QualitySettings.masterTextureLimit=int.Parse(a[1]); break;
+  case "quality": Gfx("CurrentQuality",int.Parse(a[1])); break; case "res": Gfx("ResolutionQuality",float.Parse(a[1])); break;
+  default: P("? "+l); break; } }
+ static void Gfx(string p,object v){ var t=T("SettingsManager"); var B=BindingFlags.Static|BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.FlattenHierarchy; var inst=t.GetProperty("Instance",B).GetValue(null,null); var d=inst.GetType().GetProperty("Data",B).GetValue(inst,null); var g=d.GetType().GetField("_graphicsSettings",B).GetValue(d); g.GetType().GetProperty(p,B).SetValue(g,v,null); P(p+"="+v); }
+}
+#endif

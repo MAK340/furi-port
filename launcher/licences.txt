@@ -1,0 +1,15 @@
+Furi and everything in it belong to The Game Bakers. You need your own copy.
+
+This app is built with:
+
+Unity 2020.3 runtime. (c) Unity Technologies.
+Wwise sound engine. (c) Audiokinetic Inc.
+vkd3d-shader 1.2, GNU LGPL 2.1 or later. Its full source and the build scripts are in this project's repository, so you can rebuild the app with your own version.
+SPIRV-Cross, Apache License 2.0. (c) Arm Limited and contributors.
+SPIR-V Headers, MIT-style licence. (c) The Khronos Group.
+astcenc 4.6, Apache License 2.0. (c) Arm Limited.
+LZ4, BSD 2-Clause licence. (c) Yann Collet.
+HybridCLR, MIT licence. (c) Code Philosophy.
+Mono.Cecil, MIT licence. (c) Jb Evain, Novell.
+
+Full licence texts are in the repository's licenses folder.
