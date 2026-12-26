@@ -1,4 +1,3 @@
-// Not covered by this repository's MIT licence: closely follows the grass shader in the original game.
 #pragma once
 static const char kGrassVert[]=R"GV(in highp vec4 in_POSITION0;
 uniform highp sampler2D _GTri; uniform highp sampler2D _GList; uniform highp sampler2D _GPatch;
