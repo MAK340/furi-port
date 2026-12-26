@@ -43,4 +43,9 @@ Reports from other devices are very welcome, above all Snapdragon (Adreno) phone
 
 ## Licence
 
-No licence has been chosen for this repository's own code yet, so all rights are reserved. Third-party licences: [licenses/](licenses).
+This port's own code is under the [MIT licence](LICENSE). That does not cover:
+
+- **Furi** and everything in it, which belong to The Game Bakers.
+- **The grass effect** in `converter/src/grass_vert.h`, which closely follows the shader in the original game.
+- **Unity and Wwise**, whose libraries are inside the released app and belong to Unity Technologies and Audiokinetic.
+- **Third-party code** in `third_party/` and the other open-source parts of the app, which keep their own licences: see [licenses/](licenses).
